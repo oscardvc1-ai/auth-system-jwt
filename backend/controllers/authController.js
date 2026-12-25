@@ -2,22 +2,23 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const User = require('../models/User');
+const { esTexto, esEmail, esContrasena, fallo } = require('../util');
 
 const generateToken = (id) => {
   return jwt.sign(
     { id },
     process.env.JWT_SECRET,
-    { expiresIn: '30d' }
+    { expiresIn: '7d' }
   );
 };
 
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body || {};
 
-    if (!name || !email || !password) {
+    if (!esTexto(name, 100) || !esEmail(email) || !esContrasena(password)) {
       return res.status(400).json({
-        message: 'Please fill in all fields'
+        message: 'Check name and email. Password needs 10 characters or more.'
       });
     }
 
@@ -45,15 +46,17 @@ const registerUser = async (req, res) => {
       token: generateToken(user._id)
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message
-    });
+    fallo(res, error);
   }
 };
 
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
+
+    if (!esEmail(email) || !esTexto(password)) {
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
 
     const user = await User.findOne({ email });
 
@@ -77,9 +80,7 @@ const loginUser = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({
-      message: error.message
-    });
+    fallo(res, error);
   }
 };
 
